@@ -1,0 +1,78 @@
+{
+  "run_date": "2026-12-27",
+  "source": "NYC TLC yellow taxi 2025-01 and 2025-02 (official CloudFront files)",
+  "partitions": [
+    "2025-01",
+    "2025-02"
+  ],
+  "commands": [
+    "export NILE_DATA_DIR=/tmp/nile-run NILE_DUCKDB_PATH=/tmp/nile-run/lakehouse.duckdb PYTHONPATH=src",
+    "python -m nile_lakehouse.orchestration --partition 2025-01",
+    "python -m nile_lakehouse.orchestration --partition 2025-02",
+    "python -m pytest tests/ -q"
+  ],
+  "bronze": {
+    "yellow_tripdata_2025-01.parquet": 3475226,
+    "yellow_tripdata_2025-02.parquet": 3577543,
+    "total": 7052769
+  },
+  "silver_accepted_by_month": {
+    "2025-01": 2816343,
+    "2025-02": 2657615,
+    "total": 5473958
+  },
+  "silver_rejected": 1578811,
+  "gold": {
+    "days": 59,
+    "trips": 5473958
+  },
+  "dbt_nodes": 24,
+  "timings_seconds": {
+    "partition_2025_01_chain": 21.8,
+    "partition_2025_02_chain": 28.7,
+    "dbt_build_incremental_no_new_rows": 7.8,
+    "dbt_build_full_refresh_two_months": 16.7,
+    "delta_export_two_months_peak_rss_mb": 866
+  },
+  "published_bundle": {
+    "run_id": "9883be5a-abe1-4a61-a111-3dd8d7a1bbd7",
+    "tables": {
+      "bronze.ingest_log": {
+        "version": 0,
+        "rows": 4
+      },
+      "bronze.ingest_run": {
+        "version": 0,
+        "rows": 2
+      },
+      "bronze.taxi_zones": {
+        "version": 0,
+        "rows": 265
+      },
+      "bronze.yellow_trips": {
+        "version": 28,
+        "rows": 7052769
+      },
+      "gold.daily_revenue": {
+        "version": 0,
+        "rows": 59
+      },
+      "gold.zone_performance": {
+        "version": 0,
+        "rows": 255
+      },
+      "silver.rejected_trips": {
+        "version": 6,
+        "rows": 1578811
+      },
+      "silver.stg_yellow_trips": {
+        "version": 21,
+        "rows": 5473958
+      }
+    }
+  },
+  "tests": {
+    "count": 60,
+    "result": "passed"
+  }
+}

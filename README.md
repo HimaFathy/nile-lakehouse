@@ -76,13 +76,31 @@ python -m nile_lakehouse.ingest.download --months 2024-10 2024-11 2024-12
 accepted values on `payment_type`, and a referential test that every trip's
 pickup zone exists in the zone lookup.
 
+## Verified status (27 December 2026)
+
+| Claim | Command that reproduces it | Result |
+| --- | --- | --- |
+| Unit and integration tests pass | `pytest tests/ -q` | 60 passed |
+| dbt graph builds and tests | `dbt build --project-dir dbt --profiles-dir dbt` | PASS=24, no warnings |
+| Two real months load incrementally | `python -m nile_lakehouse.orchestration --partition 2025-01 2025-02` | 7,052,769 bronze, 5,473,958 silver, 1,578,811 quarantined, 59 gold days |
+| A rerun with no new data inserts nothing | `dbt build` twice | silver counts unchanged, 7.8 s |
+| Monthly schedule picks the previous month | `pytest tests/test_monthly_schedule.py -q` | 4 passed |
+| Delta export is memory bounded | `python -m nile_lakehouse.orchestration --partition ...` | 866 MB peak RSS on 7.05M bronze rows |
+| Docker Compose stack | `docker compose up --build pipeline` | not run here, no Docker daemon |
+| Dashboard smoke | `streamlit run app/dashboard.py` | not re-run in this pass |
+
+Figures come from `evidence/tlc-2025-01-02-incremental.json`; the earlier single-month run is
+in `evidence/tlc-2025-01-*.json`.
+
+
 ## Roadmap
 
 - [x] Delta Lake snapshots of every layer, with tested time travel
 - [x] Dagster asset orchestration with fail-closed quality gates
-- [ ] Dagster schedules and partitions
+- [x] Dagster monthly partitions and a schedule (2024-01 to 2025-12)
+- [x] Incremental multi-month loading with a bronze-to-silver watermark
+- [x] Docker Compose file for one-command setup (written, not executed here)
 - [ ] Great Expectations / dbt-expectations suites
-- [ ] Docker Compose for one-command setup
 - [ ] Streaming ingestion (Redpanda + Kafka consumer)
 
 ## License
@@ -115,6 +133,66 @@ python -m nile_lakehouse.delta
 ```
 
 Do not use `make orchestrate` for this run: its first asset deliberately creates synthetic data. The full-month run calls each component explicitly. Source data is not redistributed in Git. See `docs/DATA_SOURCES.md` for access terms and limitations. This is a correctness run on one month, not a scale or performance benchmark.
+
+## Incremental loads across months
+
+`make load` is incremental per source file. Every run hashes each file in `data/bronze/`,
+compares it with the SHA-256 recorded in `bronze.ingest_log`, and rewrites the rows of only
+the files whose bytes changed. `bronze.ingest_run` records one row per invocation. The dbt
+models append the rows of every load run they have not seen yet, tracked by the
+`ingest_run_id` column they carry, so running dbt twice with no new load inserts nothing.
+
+```bash
+python -m nile_lakehouse.ingest.download --months 2025-01 2025-02
+make load dbt-build
+```
+
+Verified on the official January and February 2025 files: 3,475,226 and 3,577,543 bronze
+rows, 5,473,958 accepted silver rows (2,816,343 + 2,657,615), 1,578,811 quarantined rows and
+59 gold days. On that two-month database, `dbt build` with no new load takes 7.8 s and a full
+rebuild takes 16.7 s. The gold marts are full-refresh aggregates either way, so the saving is
+in silver, not in gold; on 5.5M rows they rebuild in about 2 s each and incremental gold was
+not worth the complexity.
+
+Landing files are treated as immutable. A file whose bytes changed is logged as `rewritten`,
+and a file that disappeared from `data/bronze/` is only removed from bronze with `make prune`.
+Both invalidate the silver rows that file produced, so rebuild with `make dbt-refresh`. The
+`source_reconciliation_by_file` test fails when a file's bronze rows do not equal its accepted
+plus rejected rows, which is what catches a forgotten rebuild, and `make load` prints the
+reminder itself.
+
+Limits: one writer per DuckDB file, a hash proves the bytes rather than the publisher, `--prune`
+does not touch bundles already published, and a load run that dies midway rolls back as a whole
+transaction, so it leaves no partially applied run behind.
+
+## Partitioned orchestration and monthly schedule
+
+```bash
+make months MONTHS="2025-01 2025-02"
+```
+
+Each month is one Dagster partition: `month_source` (fetch or verify the TLC file),
+`month_bronze`, `month_marts`, `month_gate`, `month_publish`. Partitions are declared for
+2024-01 through 2025-12 and a key outside that range is refused rather than attempted.
+`monthly_schedule` runs at 04:00 UTC on the 3rd of each month and requests the previous
+month's partition; `tests/test_monthly_schedule.py` checks the key it produces, including the
+January case that must fall back to the previous December.
+
+Verified end to end on real data: the 2025-01 partition finished in 21.8 s and 2025-02 in
+28.7 s, both quality gates passed, and `data/published/current.json` pointed at a bundle with
+7,052,769 bronze rows, 5,473,958 silver rows and 59 gold days.
+
+## Docker Compose
+
+```bash
+docker compose up --build pipeline   # sample month -> bronze -> dbt build
+docker compose up dashboard          # http://localhost:8501
+```
+
+Both services share a named volume, so the dashboard reads the DuckDB file the pipeline wrote.
+The compose file itself has not been executed: no Docker daemon was available where it was
+written. The image it builds is built and run by the `container` job in CI.
+
 
 ## All-table publication boundary
 
