@@ -121,7 +121,7 @@ Delta snapshots are stored under `data/delta/{bronze,silver,gold}/`. Each overwr
 
 ## Verified full-month run (28 November 2026)
 
-Ran the official January 2025 NYC TLC yellow-taxi file, not a sample: **3,475,226 raw trips** and **265 zones**. The complete run passes 17 dbt nodes (6 models and 11 data tests), the Dagster quality-gate function, and Delta export. It produced **2,816,343 accepted trips**, **658,883 quarantined trips**, 31 daily rows and 251 pickup-zone aggregates. See `evidence/` for source SHA-256, byte counts, exact rejection counts and actual dbt output.
+Ran the official January 2025 NYC TLC yellow-taxi file, not a sample: **3,475,226 raw trips** and **265 zones**. The complete run passes 17 dbt nodes (6 models and 11 data tests), the Dagster quality-gate function, and Delta export. (Dated record: the current tree runs 24 dbt nodes, or 27 counting the DuckDB settings hooks added later; this line describes the 28 November tree.) It produced **2,816,343 accepted trips**, **658,883 quarantined trips**, 31 daily rows and 251 pickup-zone aggregates. See `evidence/` for source SHA-256, byte counts, exact rejection counts and actual dbt output.
 
 This exposed two defects hidden by sample data: the original trip hash collided for legitimate repeated records, and out-of-month source rows produced 33 days. IDs now use source filename plus physical row number. This is stable only for the same immutable source bytes, not a universal business ID. Out-of-month records are quarantined. No raw row is silently discarded: a dbt test reconciles bronze = accepted + rejected. Quarantine retains source values and a prioritized reason. Missing passenger counts are excluded by the current analytics contract, not asserted to be fraudulent trips. This removes many valid-looking records and may bias the aggregates; change the documented contract before using this for a business decision.
 
@@ -170,9 +170,21 @@ Scale limit on a small machine, reproduced rather than guessed: a `dbt build` ov
 rows was killed by the OS (SIGKILL, exit -9, no dbt error message at all) at DuckDB's default
 memory limit on a 2 GB box, and three of four months failed that way during one backfill before
 it was diagnosed. `dbt/dbt_project.yml` now sets `memory_limit = '1200MB'`, a `temp_directory`
-so DuckDB spills to disk, and `preserve_insertion_order = false`; the same build then completed
-in 23.8 s with 27 nodes passing. Below roughly 1.5 GB of free RAM it will still be killed, and
-the failure looks like a silent kill rather than a dbt error, so check the exit code, not the log.
+so DuckDB spills to disk, and `preserve_insertion_order = false`.
+
+Measured after that change, on 1 CPU and 1.95 GB of RAM, six real months (2024-01 to 2024-06,
+20,332,093 bronze rows): loading the six months incrementally took 19.9 s in total, and a full
+build from an empty warehouse took **45.7 s**, 27 nodes passing, peak resident memory 1,606 MB.
+`evidence/tlc-2024-01-06-backfill.json` records the machine, the settings, the per-month load
+times and the counts, with the dbt output in `evidence/tlc-2024-01-06-dbt.log`. That run ended
+at 17,669,378 accepted trips, 2,662,715 quarantined and 182 gold days.
+
+An earlier revision of this section quoted 23.8 s for the same build. That number was real but
+it described a build whose silver layer already held five of the six months, so it measured the
+incremental path, not a full build. The 45.7 s above is the reproducible full-build figure.
+
+Below roughly 1.5 GB of free RAM the build will still be killed, and the failure looks like a
+silent kill rather than a dbt error, so check the exit code, not the log.
 
 Limits: one writer per DuckDB file, a hash proves the bytes rather than the publisher, `--prune`
 does not touch bundles already published, and a load run that dies midway rolls back as a whole

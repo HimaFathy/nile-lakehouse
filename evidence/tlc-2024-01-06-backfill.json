@@ -1,0 +1,84 @@
+{
+  "run_date": "2026-12-27",
+  "purpose": "Backs the README claim about build time at 20.3M bronze rows, and corrects an earlier claim: a full build from an empty warehouse takes 45.7 s, while the 23.8 s previously quoted was a build whose silver layer already held five of the six months. Both are measured here on the same machine.",
+  "source": "NYC TLC yellow taxi, official files 2024-01..2024-06",
+  "commands": [
+    "export PYTHONPATH=src NILE_DATA_DIR=/tmp/ev-run NILE_DUCKDB_PATH=/tmp/ev-run/lakehouse.duckdb",
+    "python -m nile_lakehouse.load --months 2024-01 ... 2024-06   (one incremental run per month)",
+    "python -m dbt.cli.main build --project-dir dbt --profiles-dir dbt"
+  ],
+  "machine": {
+    "cpu_cores": 1,
+    "mem_total_kb": 2040788,
+    "python": "3.10.12",
+    "duckdb": "1.5.6",
+    "dbt_core": "1.12.8",
+    "platform": "Linux-7.3.4-x86_64-with-glibc2.35"
+  },
+  "load": {
+    "2024-01": {
+      "rows_loaded": 2964624,
+      "seconds": 3.2
+    },
+    "2024-02": {
+      "rows_loaded": 3007526,
+      "seconds": 2.8
+    },
+    "2024-03": {
+      "rows_loaded": 3582628,
+      "seconds": 3.4
+    },
+    "2024-04": {
+      "rows_loaded": 3514289,
+      "seconds": 3.4
+    },
+    "2024-05": {
+      "rows_loaded": 3723833,
+      "seconds": 3.6
+    },
+    "2024-06": {
+      "rows_loaded": 3539193,
+      "seconds": 3.5
+    }
+  },
+  "load_total_seconds": 19.9,
+  "dbt_build": {
+    "seconds": 45.7,
+    "peak_rss_mb": 1606,
+    "exit_code": 0,
+    "summary": "\u001b[0m18:17:40  Done. PASS=27 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=27",
+    "duckdb_settings": {
+      "memory_limit": "1200MB",
+      "temp_directory": "/tmp/duckdb_spill",
+      "preserve_insertion_order": false
+    },
+    "note": "Full build from an empty warehouse (no silver rows present before this run). The 23.8 s figure quoted in an earlier README revision was measured on the same database after five months were already in silver, so it describes the incremental path and not a full build."
+  },
+  "bronze_rows": 20332093,
+  "bronze_by_file": {
+    "yellow_tripdata_2024-01.parquet": 2964624,
+    "yellow_tripdata_2024-02.parquet": 3007526,
+    "yellow_tripdata_2024-03.parquet": 3582628,
+    "yellow_tripdata_2024-04.parquet": 3514289,
+    "yellow_tripdata_2024-05.parquet": 3723833,
+    "yellow_tripdata_2024-06.parquet": 3539193
+  },
+  "accepted_by_month": {
+    "2024-01": 2724143,
+    "2024-02": 2719979,
+    "2024-03": 3036531,
+    "2024-04": 2988248,
+    "2024-05": 3193231,
+    "2024-06": 3007246
+  },
+  "rejected_total": 2662715,
+  "rejection_mix": {
+    "missing_or_invalid_passengers": 2005731,
+    "invalid_distance": 340790,
+    "invalid_fare": 315744,
+    "invalid_duration": 301,
+    "outside_source_month": 149
+  },
+  "gold_days": 182,
+  "gold_trips": 17669378
+}
