@@ -28,3 +28,11 @@ def test_generate_zones():
     df = generate_zones()
     assert df.height == 263
     assert df["LocationID"].is_unique().all()
+
+
+def test_sample_trips_stay_inside_the_requested_month():
+    import datetime as dt
+    for month in (dt.date(2025, 2, 1), dt.date(2025, 4, 1), dt.date(2024, 2, 1)):
+        trips = generate_trips(rows=500, month=month, seed=3)
+        months = {d.strftime('%Y-%m') for d in trips['tpep_pickup_datetime'].to_list()}
+        assert months == {month.strftime('%Y-%m')}

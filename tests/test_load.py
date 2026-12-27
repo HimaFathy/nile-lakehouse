@@ -28,7 +28,9 @@ def test_zone_load_failure_cannot_half_replace_bronze(tmp_path,monkeypatch):
     generate_zones().write_csv(bronze/'taxi_zone_lookup.csv');mod.load_bronze()
     generate_trips(rows=5).write_parquet(bronze/'yellow_tripdata_2025-01.parquet')
     (bronze/'taxi_zone_lookup.csv').unlink()
-    with pytest.raises(duckdb.IOException):mod.load_bronze()
+    # Zones are hashed before any trip row moves, so a deleted lookup aborts
+    # the run with the loader's own error instead of a DuckDB read error.
+    with pytest.raises((FileNotFoundError, duckdb.IOException)):mod.load_bronze()
     with duckdb.connect(str(db)) as c:
         assert c.execute('select count(*) from bronze.yellow_trips').fetchone()[0]==2
         assert c.execute('select count(*) from bronze.taxi_zones').fetchone()[0]>0

@@ -7,6 +7,7 @@ enough for the dbt models to run unchanged.
 from __future__ import annotations
 
 import argparse
+import calendar
 import datetime as dt
 
 import polars as pl
@@ -21,7 +22,9 @@ def generate_trips(rows: int = 50_000, month: dt.date = dt.date(2025, 1, 1), see
     import numpy as np
 
     rng = np.random.default_rng(seed)
-    days_in_month = 31
+    # Use the real month length: a fixed 31 pushed February trips into March,
+    # which the source-month quality rule then quarantines.
+    days_in_month = calendar.monthrange(month.year, month.month)[1]
     base = dt.datetime(month.year, month.month, 1)
 
     pickup_offsets_sec = rng.integers(0, days_in_month * 86_400, size=rows)
