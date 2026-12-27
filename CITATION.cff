@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If this project helped your work, cite it as below."
+title: "nile-lakehouse"
+abstract: "End-to-end medallion lakehouse over NYC taxi data with dbt tests and a dashboard"
+authors:
+  - family-names: Fathy
+    given-names: Ebrahim
+repository-code: "https://github.com/HimaFathy/nile-lakehouse"
+license: MIT

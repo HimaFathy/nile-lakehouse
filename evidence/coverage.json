@@ -1,0 +1,44 @@
+{
+  "files": {
+    "src/nile_lakehouse/config.py": {
+      "lines": 10,
+      "covered": 10,
+      "pct": 100.0
+    },
+    "src/nile_lakehouse/dashboard.py": {
+      "lines": 10,
+      "covered": 10,
+      "pct": 100.0
+    },
+    "src/nile_lakehouse/delta.py": {
+      "lines": 56,
+      "covered": 48,
+      "pct": 85.7
+    },
+    "src/nile_lakehouse/ingest/download.py": {
+      "lines": 67,
+      "covered": 42,
+      "pct": 62.7
+    },
+    "src/nile_lakehouse/ingest/sample_data.py": {
+      "lines": 45,
+      "covered": 28,
+      "pct": 62.2
+    },
+    "src/nile_lakehouse/load.py": {
+      "lines": 121,
+      "covered": 107,
+      "pct": 88.4
+    },
+    "src/nile_lakehouse/orchestration.py": {
+      "lines": 92,
+      "covered": 34,
+      "pct": 37.0
+    }
+  },
+  "total": {
+    "lines": 401,
+    "covered": 279,
+    "pct": 69.6
+  }
+}

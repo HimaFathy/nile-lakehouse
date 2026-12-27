@@ -253,3 +253,24 @@ Passenger validation now reflects TLC's DOUBLE source column: NaN/Infinity, frac
 Bronze loading now handles quoted operator paths safely through SQL parameters. Filesystem Delta export rejects unusual table names instead of allowing path traversal; failure leaves the current bundle pointer unchanged. Downloader uses unique private staging, optional hash verification and atomic no-clobber publication, with interruption/race tests. See [ADR](docs/adr/0001-paths-and-publication.md) and [security scope](SECURITY.md).
 
 `make all` still runs the authored sample pipeline, not a real-source download. Optional isolated end-to-end sample: `docker build -t nile-lakehouse-local .` then `docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=768m nile-lakehouse-local`. CI builds and runs this separately; no Docker daemon was available locally. Container writes its generated sample/dbt outputs under /tmp, never into retained real-data paths. Mutable base/dependency ranges are not a hermetic lock or production-readiness certificate.
+
+## Run it in one command
+
+```bash
+docker build -t nile-lakehouse . && docker run --rm nile-lakehouse   # tests + sample pipeline
+./examples-container.sh                                              # the documented container walkthrough
+```
+
+## More than the README
+
+- [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md) - every source file, its URL
+  and its checksum.
+- [`docs/adr/`](docs/adr/) - the decisions that shaped the design, with the
+  alternatives that were rejected.
+- [`CHANGELOG.md`](CHANGELOG.md) - what changed in each version, including the
+  corrected build figure.
+- `evidence/` - the run behind every number in the README, including the dbt log.
+- `make coverage` - line coverage of `src/` measured with the standard library.
+  It is **69.6%**, and the gap is concentrated in the Dagster integration paths
+  that need a real dbt run rather than a unit test; the pure functions are
+  covered.

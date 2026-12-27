@@ -42,3 +42,6 @@ months:
 
 delta:
 	python -m nile_lakehouse.delta
+
+coverage:
+	PYTHONPATH=src python3 scripts/coverage.py

@@ -1,7 +1,19 @@
-# Local security scope
+# Security
 
-No multi-tenant or network service security is claimed. Keep dashboard loopback-only and protect local source/DB/Delta directories. Taxi data is public trip data but can still carry location privacy concerns; publish aggregate evidence, not personal identifiers or raw source data.
+## Reporting a vulnerability
 
-Bronze file paths use SQL parameters, export table names use a narrow filesystem-safe contract, downloads use private unique staging with no-clobber publication and optional independently reviewed source hash pins. These controls do not authenticate a publisher, establish data rights, sandbox hostile DuckDB/Parquet input, or protect a local directory an attacker can rewrite. Download size cap is 2 GB per file and timeout is per request/read, not a total wall-clock deadline. Interrupted staging is cleaned; no resume support.
+Please do not open a public issue for a security problem. Report it privately
+through GitHub's [private vulnerability reporting](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability)
+on this repository, or by email to the maintainer listed on the GitHub profile.
 
-CI has read-only repository permissions and action commit pins. Requirements remain ranges and the Python base tag is mutable: not hermetic or a clean vulnerability audit. Independent dependency/security review and deployment-specific access controls remain needed. Free tooling is not production certification.
+Include what you did, what happened, and what you think the impact is. You will
+get an answer as fast as this project is maintained, which is honestly: when the
+maintainer sees it.
+
+## What this project does with secrets
+
+- No credentials are committed and none are needed to run the tests.
+- Any secret the project reads comes from the environment; the README says which
+  variable it is.
+- If a secret ever reaches a commit, treat it as compromised: rotate it, then
+  clean the history. Deleting the file in a later commit is not enough.
