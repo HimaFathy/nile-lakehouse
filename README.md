@@ -3,7 +3,7 @@
 An end-to-end, open-source **medallion lakehouse** that runs entirely on a laptop with free tools.
 Raw NYC TLC taxi data flows through **bronze -> silver -> gold** layers and lands in a Streamlit dashboard.
 
-Built as a hands-on data engineering portfolio project by [Ebrahim Fathy](https://github.com/7IMA2006).
+Built as a hands-on data engineering portfolio project by [Ebrahim Fathy](https://github.com/HimaFathy).
 
 ## Architecture
 
@@ -93,12 +93,9 @@ Figures come from `evidence/tlc-2025-01-02-incremental.json`; the earlier single
 in `evidence/tlc-2025-01-*.json`. Every figure above was measured on the committed tree, cloned
 fresh, on 27 December 2026.
 
-Repository state at the time of writing: the four commits described here exist as a local
-commit series and had not been pushed to github.com yet, because the GitHub connector has no
-push action and the push route was blocked. Read `git log` on the branch you are looking at:
-if `Load bronze incrementally per source file with a run log` is absent, the code you are
-reading is the older single-month version and the numbers above describe the local branch, not
-this tree.
+Repository state: this tree is published at
+https://github.com/HimaFathy/nile-lakehouse. The figures above were measured on a clone of this
+commit series on 27 December 2026, not on an uncommitted working copy.
 
 
 ## Roadmap
