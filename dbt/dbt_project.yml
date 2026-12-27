@@ -5,6 +5,15 @@ profile: nile_lakehouse
 model-paths: ["models"]
 clean-targets: ["target", "dbt_packages"]
 
+# DuckDB is killed by the OS at its default memory limit on a large backfill
+# (reproduced: dbt build on 20.3M bronze rows died with SIGKILL and no error).
+# Capping the limit and giving it a spill directory makes it use disk instead of
+# dying. 1.2 GB leaves room for the process around it on a 2 GB machine.
+on-run-start:
+  - "SET memory_limit = '1200MB'"
+  - "SET temp_directory = '/tmp/duckdb_spill'"
+  - "SET preserve_insertion_order = false"
+
 models:
   nile_lakehouse:
     staging:

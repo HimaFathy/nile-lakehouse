@@ -169,6 +169,14 @@ Both invalidate the silver rows that file produced, so rebuild with `make dbt-re
 plus rejected rows, which is what catches a forgotten rebuild, and `make load` prints the
 reminder itself.
 
+Scale limit on a small machine, reproduced rather than guessed: a `dbt build` over 20.3M bronze
+rows was killed by the OS (SIGKILL, exit -9, no dbt error message at all) at DuckDB's default
+memory limit on a 2 GB box, and three of four months failed that way during one backfill before
+it was diagnosed. `dbt/dbt_project.yml` now sets `memory_limit = '1200MB'`, a `temp_directory`
+so DuckDB spills to disk, and `preserve_insertion_order = false`; the same build then completed
+in 23.8 s with 27 nodes passing. Below roughly 1.5 GB of free RAM it will still be killed, and
+the failure looks like a silent kill rather than a dbt error, so check the exit code, not the log.
+
 Limits: one writer per DuckDB file, a hash proves the bytes rather than the publisher, `--prune`
 does not touch bundles already published, and a load run that dies midway rolls back as a whole
 transaction, so it leaves no partially applied run behind.
