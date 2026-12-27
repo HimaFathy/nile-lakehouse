@@ -1,0 +1,37 @@
+# One-command local stack: build the lakehouse, then serve the dashboard.
+#   docker compose up --build pipeline    # sample data -> bronze -> dbt build
+#   docker compose up dashboard           # http://localhost:8501
+# Both services share the "lakehouse" volume, so the dashboard reads the same
+# DuckDB file the pipeline wrote. This file was written for Docker Compose but
+# has not been executed in the authoring environment (no Docker daemon there).
+services:
+  pipeline:
+    build: .
+    entrypoint: ["bash", "-lc"]
+    command: "python -m nile_lakehouse.ingest.sample_data --rows 50000 && python -m nile_lakehouse.load && dbt build --project-dir dbt --profiles-dir dbt"
+    environment:
+      NILE_DATA_DIR: /data
+      NILE_DUCKDB_PATH: /data/lakehouse.duckdb
+      PYTHONPATH: /app/src
+      DBT_LOG_PATH: /tmp/dbt-logs
+    volumes:
+      - lakehouse:/data
+
+  dashboard:
+    build: .
+    entrypoint: ["bash", "-lc"]
+    command: "streamlit run app/dashboard.py --server.address 0.0.0.0 --server.port 8501"
+    environment:
+      NILE_DATA_DIR: /data
+      NILE_DUCKDB_PATH: /data/lakehouse.duckdb
+      PYTHONPATH: /app/src
+    volumes:
+      - lakehouse:/data
+    ports:
+      - "8501:8501"
+    depends_on:
+      pipeline:
+        condition: service_completed_successfully
+
+volumes:
+  lakehouse:

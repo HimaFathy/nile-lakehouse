@@ -5,6 +5,7 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt && useradd --uid 10001 --create-home runner
 COPY src ./src
 COPY dbt ./dbt
+COPY app ./app
 COPY examples-container.sh /app/examples-container.sh
 RUN chmod 755 /app/examples-container.sh
 USER 10001
