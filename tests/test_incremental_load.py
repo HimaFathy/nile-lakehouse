@@ -109,3 +109,14 @@ def test_missing_zone_lookup_aborts_before_touching_bronze(tmp_path):
     with pytest.raises(FileNotFoundError):
         load_bronze(bronze_dir=bronze, db_path=db)
     assert counts(db, "select count(*) from bronze.yellow_trips")[0][0] == 4
+
+
+def test_months_filter_does_not_treat_other_months_as_deleted(tmp_path):
+    bronze = make_bronze(tmp_path, (("2025-01", 4, 1), ("2025-02", 5, 2)))
+    db = tmp_path / "lake.duckdb"
+    load_bronze(bronze_dir=bronze, db_path=db)
+    # A run scoped to one month must not consider the other month's file gone.
+    summary = load_bronze(bronze_dir=bronze, db_path=db, months=["2025-02"], prune_missing=True)
+    assert summary["pruned"] == []
+    assert dict(counts(db, "select source_file, count(*) from bronze.yellow_trips group by 1")) == {
+        "yellow_tripdata_2025-01.parquet": 4, "yellow_tripdata_2025-02.parquet": 5}

@@ -90,7 +90,15 @@ pickup zone exists in the zone lookup.
 | Dashboard smoke | `streamlit run app/dashboard.py` | not re-run in this pass |
 
 Figures come from `evidence/tlc-2025-01-02-incremental.json`; the earlier single-month run is
-in `evidence/tlc-2025-01-*.json`.
+in `evidence/tlc-2025-01-*.json`. Every figure above was measured on the committed tree, cloned
+fresh, on 27 December 2026.
+
+Repository state at the time of writing: the four commits described here exist as a local
+commit series and had not been pushed to github.com yet, because the GitHub connector has no
+push action and the push route was blocked. Read `git log` on the branch you are looking at:
+if `Load bronze incrementally per source file with a run log` is absent, the code you are
+reading is the older single-month version and the numbers above describe the local branch, not
+this tree.
 
 
 ## Roadmap

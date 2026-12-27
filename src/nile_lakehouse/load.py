@@ -119,10 +119,15 @@ def load_bronze(prune_missing: bool = False, bronze_dir=None, db_path=None,
     bronze_dir = Path(bronze_dir or BRONZE_DIR)
     db_path = Path(db_path or DUCKDB_PATH)
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    trips, zones_path = discover_sources(bronze_dir)
+    all_trips, zones_path = discover_sources(bronze_dir)
+    # Orphan detection must use the whole directory, not just the months this
+    # run was asked to touch, or a --months run would report every other month
+    # as deleted and --prune would delete real data.
+    on_disk_all = {path.name for path, _ in all_trips}
+    trips = all_trips
     if months is not None:
         wanted = set(months)
-        trips = [(p, m) for p, m in trips if m in wanted]
+        trips = [(p, m) for p, m in all_trips if m in wanted]
     if not zones_path.exists():
         raise FileNotFoundError(f"Zone lookup is required: {zones_path}")
 
@@ -180,7 +185,7 @@ def load_bronze(prune_missing: bool = False, bronze_dir=None, db_path=None,
             if action in ("created", "rewritten"):
                 summary["rows_loaded"] += rows
 
-        on_disk = {path.name for path, _ in trips}
+        on_disk = on_disk_all
         if trips_exist:
             stored = [r[0] for r in con.execute(
                 "SELECT DISTINCT source_file FROM bronze.yellow_trips ORDER BY 1").fetchall()]
