@@ -1,11 +1,24 @@
+{{ config(materialized='incremental', incremental_strategy='append') }}
+
+{#- Bronze -> silver watermark: append the rows of every load run this table has
+    not seen yet, so re-running dbt with no new load inserts nothing. A rewritten
+    or pruned landing file is a rebuild (load.needs_full_refresh) because an
+    append cannot remove the rows it replaced; source_reconciliation_by_file
+    fails loudly if that is forgotten. -#}
+
 with raw as (
     select * from {{ ref('trip_quality') }}
+    {% if is_incremental() %}
+    where ingest_run_id not in (select distinct ingest_run_id from {{ this }})
+    {% endif %}
 ),
 
 cleaned as (
     select
         md5(source_file || ':' || cast(source_row_number as varchar)) as trip_id,
         source_file,
+        ingest_run_id,
+        regexp_extract(source_file, '[0-9]{4}-[0-9]{2}') as trip_month,
         source_row_number,
         cast("VendorID" as integer) as vendor_id,
         cast(tpep_pickup_datetime as timestamp) as pickup_datetime,

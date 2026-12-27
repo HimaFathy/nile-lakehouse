@@ -3,18 +3,33 @@ version: 2
 sources:
   - name: bronze
     schema: bronze
+    description: Incremental bronze layer, written one source file at a time.
     tables:
       - name: yellow_trips
-        description: Raw NYC TLC yellow taxi trips, one row per trip.
+        description: Raw NYC TLC yellow taxi trips, one row per trip, plus source file and physical row number.
       - name: taxi_zones
         description: TLC zone lookup (LocationID -> borough/zone).
+      - name: ingest_run
+        description: One row per bronze load invocation.
+      - name: ingest_log
+        description: One row per source file per bronze load run, with its SHA-256 and the action taken.
 
 models:
   - name: stg_yellow_trips
-    description: Cleaned and typed yellow taxi trips.
+    description: >
+      Cleaned and typed yellow taxi trips. Incremental by source file: a run
+      replaces the silver rows that came from the files the latest bronze run
+      touched.
     columns:
       - name: trip_id
+        description: md5(source_file + physical row number). Stable for the same immutable file bytes, not a business key.
         tests: [not_null, unique]
+      - name: ingest_run_id
+        description: The bronze load run that produced this row; the watermark for the next incremental run.
+        tests: [not_null]
+      - name: trip_month
+        description: YYYY-MM taken from the source file name; the partition key for this layer.
+        tests: [not_null]
       - name: pickup_date
         tests: [not_null]
       - name: payment_type
@@ -30,3 +45,13 @@ models:
               arguments:
                 to: ref('stg_taxi_zones')
                 field: location_id
+
+  - name: rejected_trips
+    description: >
+      Bronze rows with a prioritized rejection reason. Incremental by source
+      file, so a row that becomes acceptable on reload leaves this table.
+    columns:
+      - name: source_file
+        tests: [not_null]
+      - name: rejection_reason
+        tests: [not_null]
